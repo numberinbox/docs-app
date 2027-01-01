@@ -1,0 +1,18 @@
+name: numberinbox_docs
+description: NumberInbox's documents screens.
+publish_to: none
+version: 0.1.0
+environment:
+  sdk: '>=3.13.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  # The versions the mail and chat forks use.
+  collection: any
+  dio: ^5.11.1
+  flutter_inappwebview: 6.1.0
+  url_launcher: ^6.3.2
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: any

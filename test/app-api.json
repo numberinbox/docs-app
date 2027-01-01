@@ -1,0 +1,27 @@
+{
+  "calls": {
+    "open": {
+      "method": "POST",
+      "path": "/v1/documents/open",
+      "request": ["accountId", "fileId"],
+      "response": ["accountId", "fileId", "editorUrl", "accessToken", "accessTokenTtl", "readOnly"]
+    },
+    "create": {
+      "method": "POST",
+      "path": "/v1/documents",
+      "request": ["accountId", "parentId", "name", "type"],
+      "types": ["docx", "xlsx", "pptx"],
+      "response": ["accountId", "fileId", "editorUrl", "accessToken", "accessTokenTtl", "readOnly"]
+    }
+  },
+  "errors": {
+    "invalid_request": 400,
+    "unauthorized": 401,
+    "read_only": 403,
+    "not_found": 404,
+    "name_taken": 409,
+    "too_large": 413,
+    "unsupported_type": 415,
+    "upstream_unavailable": 503
+  }
+}

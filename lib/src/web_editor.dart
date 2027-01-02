@@ -69,14 +69,6 @@ const _beforeEditor = '''
       try {
         const {MessageId, Values} = JSON.parse(data);
         if (MessageId === 'UI_Close') tell('close');
-        if (MessageId === 'UI_Share') tell('share');
-        // The editor shows its Share button's message only to a page that
-        // says it listens.
-        if (MessageId === 'App_LoadingStatus' &&
-            Values?.Status === 'Document_Loaded') {
-          window.postMessage(
-              JSON.stringify({MessageId: 'Host_PostmessageReady'}), '*');
-        }
         if (MessageId === 'App_LoadingStatus' &&
             ['Document_Loaded', 'Failed'].includes(Values?.Status)) {
           tell('ready');
@@ -114,7 +106,6 @@ Widget webEditor(OpenedDocument document, EditorEvents events) {
         'ready' => events.onReady(),
         'close' => events.onClose(),
         'outdated' => events.onOutdated(),
-        'share' => events.onShare?.call(),
         _ => null,
       },
     ),

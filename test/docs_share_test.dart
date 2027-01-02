@@ -105,14 +105,33 @@ void main() {
     expect(docs.store.asked, contains('people Trips'));
   });
 
-  testWidgets("the editor's Share button opens the folder", (tester) async {
+  testWidgets('the Share button above the editor opens the folder', (
+    tester,
+  ) async {
     final docs = await shown(tester, [file('Trips', folder: true)]);
     docs.store.files['Trips'] = [file('Letter.docx')];
     await docs.tap(find.text('Trips'));
     await docs.tap(find.text('Letter.docx'));
-    docs.events.onShare!();
-    await tester.pumpAndSettle();
+    await docs.tap(find.byTooltip('Share'));
     expect(docs.store.asked, contains('people Trips'));
+  });
+
+  testWidgets('a folder that is gone keeps nothing on the screen', (
+    tester,
+  ) async {
+    final docs = await shown(tester, [file('Trips', folder: true)]);
+    docs.store.files['Trips'] = [file('Letter.docx')];
+    await docs.tap(find.text('Trips'));
+    await docs.tap(find.text('Letter.docx'));
+    docs.store.problem = DocsProblem.notFound;
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Letter.docx'), findsNothing);
+    expect(find.byTooltip('New'), findsNothing);
+    expect(
+      find.text('This is no longer there, or no longer shared.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('what others shared is listed by owner', (tester) async {

@@ -19,7 +19,4 @@ typedef EditorEvents = ({
 
   /// The editor did not load.
   VoidCallback onFailed,
-
-  /// The Share button inside the editor; null when this cannot be shared.
-  VoidCallback? onShare,
 });

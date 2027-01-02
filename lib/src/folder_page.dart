@@ -83,7 +83,13 @@ class FolderPageState extends State<FolderPage> {
       });
     } on DocsFailure catch (failure) {
       if (!mounted) return;
-      setState(() => _problem = failure.problem);
+      setState(() {
+        _problem = failure.problem;
+        // A folder that is gone, or no longer shared: nothing in it is ours.
+        if (failure.problem == DocsProblem.notFound && widget.folder != null) {
+          _files = null;
+        }
+      });
       if (_files == null || !ModalRoute.of(context)!.isCurrent) return;
       say(context, failure.problem);
     }
@@ -346,7 +352,9 @@ class FolderPageState extends State<FolderPage> {
           ),
       ],
     ),
-    floatingActionButton: widget.folder?.rights.add ?? true
+    floatingActionButton:
+        (widget.folder?.rights.add ?? true) &&
+            !(_files == null && _problem != null)
         ? CreateButton(label: 'New', onPressed: _new, extended: !_scrolled)
         : null,
     body: NotificationListener<ScrollUpdateNotification>(

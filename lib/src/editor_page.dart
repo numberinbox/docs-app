@@ -14,7 +14,12 @@ class EditorPage extends StatefulWidget {
     required this.editor,
     required this.now,
     this.opened,
+    this.onShare,
   });
+
+  /// Shares the folder the file is in; null when that is not for this person.
+  /// A button here, because the editor has none of its own on a phone.
+  final VoidCallback? onShare;
 
   final DocsStore store;
   final DocFile file;
@@ -110,6 +115,14 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
+      actions: [
+        if (widget.onShare case final onShare?)
+          IconButton(
+            tooltip: 'Share',
+            icon: const Icon(Icons.person_add_alt),
+            onPressed: onShare,
+          ),
+      ],
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,

@@ -124,6 +124,10 @@ class FolderPageState extends State<FolderPage> {
     opened: opened,
     editor: _app.editor,
     now: _app.now,
+    onShare: switch (widget.folder) {
+      final folder? when folder.rights.share => () => _show(_sharing(folder)),
+      _ => null,
+    },
   );
 
   Widget _sharing(DocFile folder) =>

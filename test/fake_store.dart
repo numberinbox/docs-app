@@ -31,8 +31,20 @@ class FakeHost implements DocsHost {
   @override
   Future<void> send(String name, Uint8List bytes) async => sent[name] = bytes;
 
+  /// Whose number each country question was about.
+  final asked = <String?>[];
+
+  /// The countries chosen so far, by the number as saved.
+  final chosen = <String, String>{};
+
   @override
   Future<List<Person>> contacts() async => people;
+
+  @override
+  Future<Map<String, String>> names() async => {
+    for (final person in people)
+      ?international(person.number) ?? chosen[person.number]: person.name,
+  };
 
   @override
   String? international(String typed) {
@@ -41,8 +53,14 @@ class FakeHost implements DocsHost {
   }
 
   @override
-  Future<String?> withCountry(BuildContext context, String local) async =>
-      '+1$local';
+  Future<String?> withCountry(
+    BuildContext context,
+    String local, {
+    String? name,
+  }) async {
+    asked.add(name);
+    return chosen[local] = '+1$local';
+  }
 }
 
 /// Keeps files by the name of their folder; '' is the top.

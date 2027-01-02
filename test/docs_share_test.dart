@@ -40,6 +40,37 @@ void main() {
     expect(docs.store.asked, contains('share Trips +12125550101 view'));
   });
 
+  const alex = Person(name: 'Alex', number: '2125550134');
+
+  testWidgets('a contact saved without a country is shown by name', (
+    tester,
+  ) async {
+    final docs = await shown(tester, [file('Trips', folder: true)]);
+    docs.host.people = [alex];
+    docs.store.sharedPeople['Trips'] = const [
+      Share(id: 'c', number: '+12125550134', level: ShareLevel.view),
+    ];
+    await openShare(docs);
+    expect(find.text('+12125550134'), findsOneWidget);
+    await docs.tap(find.text('Add people'));
+    await docs.tap(find.text('Alex'));
+    await docs.tap(find.text('Can view'));
+    expect(docs.host.asked, ['Alex']);
+    expect(find.text('Alex'), findsOneWidget);
+  });
+
+  testWidgets('a typed number that is a contact is offered by name', (
+    tester,
+  ) async {
+    final docs = await shown(tester, [file('Trips', folder: true)]);
+    docs.host.people = [const Person(name: 'Dana', number: friend)];
+    await openShare(docs);
+    await docs.tap(find.text('Add people'));
+    await tester.enterText(find.byType(TextField), friend);
+    await tester.pumpAndSettle();
+    expect(find.text('Share with Dana'), findsOneWidget);
+  });
+
   testWidgets('without contacts a number can still be typed', (tester) async {
     final docs = await shown(tester, [file('Trips', folder: true)]);
     await openShare(docs);

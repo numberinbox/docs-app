@@ -33,20 +33,18 @@ abstract interface class DocsHost {
   /// Empty when the person does not allow it.
   Future<List<Person>> contacts();
 
+  /// The names the phone has, by number in international form. Nobody is
+  /// asked for anything.
+  Future<Map<String, String>> names();
+
   /// [typed] in international form, or null without a country.
   String? international(String typed);
 
-  /// Asks which country [local] belongs to; null when given up.
-  Future<String?> withCountry(BuildContext context, String local);
-}
-
-/// The names saved for numbers, by number in international form.
-Future<Map<String, String>> namesByNumber(DocsHost host) async {
-  final names = <String, String>{};
-  for (final person in await host.contacts()) {
-    if (host.international(person.number) case final number?) {
-      names.putIfAbsent(number, () => person.name);
-    }
-  }
-  return names;
+  /// Asks which country [local], saved as [name], belongs to; null when given
+  /// up.
+  Future<String?> withCountry(
+    BuildContext context,
+    String local, {
+    String? name,
+  });
 }

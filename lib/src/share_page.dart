@@ -32,9 +32,12 @@ class _SharePageState extends State<SharePage> {
   void initState() {
     super.initState();
     _load();
-    namesByNumber(widget.host).then((names) {
-      if (mounted) setState(() => _names = names);
-    });
+    _loadNames();
+  }
+
+  Future<void> _loadNames() async {
+    final names = await widget.host.names();
+    if (mounted) setState(() => _names = names);
   }
 
   Future<void> _load() async {
@@ -72,6 +75,9 @@ class _SharePageState extends State<SharePage> {
       MaterialPageRoute(builder: (_) => PersonPicker(host: widget.host)),
     );
     if (number == null || !mounted) return;
+    // The pick may have said which country a contact's number is.
+    await _loadNames();
+    if (!mounted) return;
     final level = await choose(context, _levels);
     if (level == null || !mounted) return;
     await _do(() => widget.store.share(widget.folder, number, level));

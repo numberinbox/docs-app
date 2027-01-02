@@ -29,7 +29,7 @@ class _SharedPageState extends State<SharedPage> {
   void initState() {
     super.initState();
     _load();
-    namesByNumber(widget.host).then((names) {
+    widget.host.names().then((names) {
       if (mounted) setState(() => _names = names);
     });
   }

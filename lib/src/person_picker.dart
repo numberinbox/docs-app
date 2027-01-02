@@ -13,11 +13,15 @@ class PersonPicker extends StatefulWidget {
 
 class _PersonPickerState extends State<PersonPicker> {
   List<Person> _people = const [];
+  Map<String, String> _names = const {};
   String _query = '';
 
   @override
   void initState() {
     super.initState();
+    widget.host.names().then((names) {
+      if (mounted) setState(() => _names = names);
+    });
     widget.host.contacts().then((people) {
       if (!mounted) return;
       setState(
@@ -28,10 +32,10 @@ class _PersonPickerState extends State<PersonPicker> {
     });
   }
 
-  Future<void> _pick(String saved) async {
+  Future<void> _pick(String saved, {String? name}) async {
     final number =
         widget.host.international(saved) ??
-        await widget.host.withCountry(context, saved);
+        await widget.host.withCountry(context, saved, name: name);
     if (number != null && mounted) Navigator.pop(context, number);
   }
 
@@ -65,9 +69,10 @@ class _PersonPickerState extends State<PersonPicker> {
                 if (typed != null && i == 0) {
                   return ListTile(
                     leading: const Icon(Icons.dialpad),
-                    title: Text(
-                      'Share with ${widget.host.international(typed) ?? typed}',
-                    ),
+                    title: Text(switch (widget.host.international(typed)) {
+                      final number? => 'Share with ${_names[number] ?? number}',
+                      null => 'Share with $typed',
+                    }),
                     onTap: () => _pick(typed),
                   );
                 }
@@ -76,7 +81,7 @@ class _PersonPickerState extends State<PersonPicker> {
                   leading: const Icon(Icons.person_outline),
                   title: Text(person.name),
                   subtitle: Text(person.number),
-                  onTap: () => _pick(person.number),
+                  onTap: () => _pick(person.number, name: person.name),
                 );
               },
             ),

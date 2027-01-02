@@ -14,7 +14,11 @@ class EditorPage extends StatefulWidget {
     required this.editor,
     required this.now,
     this.opened,
+    this.onShare,
   });
+
+  /// Shares the folder the file is in.
+  final VoidCallback? onShare;
 
   final DocsStore store;
   final DocFile file;
@@ -147,6 +151,7 @@ class _EditorPageState extends State<EditorPage> with WidgetsBindingObserver {
           onFailed: () {
             if (mounted) _fail(messageFor(DocsProblem.unavailable));
           },
+          onShare: widget.onShare,
         )),
       ),
       (_, final problem?) => Problem(

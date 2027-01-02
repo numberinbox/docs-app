@@ -105,6 +105,16 @@ void main() {
     expect(docs.store.asked, contains('people Trips'));
   });
 
+  testWidgets("the editor's Share button opens the folder", (tester) async {
+    final docs = await shown(tester, [file('Trips', folder: true)]);
+    docs.store.files['Trips'] = [file('Letter.docx')];
+    await docs.tap(find.text('Trips'));
+    await docs.tap(find.text('Letter.docx'));
+    docs.events.onShare!();
+    await tester.pumpAndSettle();
+    expect(docs.store.asked, contains('people Trips'));
+  });
+
   testWidgets('what others shared is listed by owner', (tester) async {
     final docs = await shown(tester, []);
     docs.host.people = [const Person(name: 'Dana', number: friend)];

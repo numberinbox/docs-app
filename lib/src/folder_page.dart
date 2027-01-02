@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:numberinbox_docs/src/choices.dart';
+import 'package:numberinbox_docs/src/create_button.dart';
 import 'package:numberinbox_docs/src/docs_app.dart';
 import 'package:numberinbox_docs/src/docs_store.dart';
 import 'package:numberinbox_docs/src/editor_page.dart';
@@ -36,6 +37,23 @@ class FolderPage extends StatefulWidget {
 class FolderPageState extends State<FolderPage> {
   List<DocFile>? _files;
   DocsProblem? _problem;
+
+  /// Whether the create button is down to its pencil, as Mail's is.
+  bool _scrolled = false;
+
+  /// Down past the top gives the list more room; back at the top, the button
+  /// says what it does again.
+  bool _onScroll(ScrollUpdateNotification scroll) {
+    final metrics = scroll.metrics;
+    final moved = scroll.scrollDelta ?? 0;
+    if (metrics.axis != Axis.vertical || moved == 0) return false;
+    final down = moved > 0;
+    final atTop = metrics.extentBefore <= 10;
+    if ((down ? !atTop : atTop) && down != _scrolled) {
+      setState(() => _scrolled = down);
+    }
+    return false;
+  }
 
   @override
   void initState() {
@@ -329,25 +347,24 @@ class FolderPageState extends State<FolderPage> {
       ],
     ),
     floatingActionButton: widget.folder?.rights.add ?? true
-        ? FloatingActionButton(
-            // One for each page: the same tag would fly between them.
-            heroTag: null,
-            tooltip: 'New',
-            onPressed: _new,
-            child: const Icon(Icons.add),
-          )
+        ? CreateButton(label: 'New', onPressed: _new, extended: !_scrolled)
         : null,
-    body: switch ((_files, _problem)) {
-      // Nothing may turn on a hidden tab.
-      (null, null) when !widget.visible.value => null,
-      (null, null) => const Center(child: CircularProgressIndicator()),
-      (null, final problem?) => Problem(messageFor(problem), onRetry: _retry),
-      (final files?, _) => RefreshIndicator(
-        onRefresh: _load,
-        child: files.isEmpty ? _empty() : _list(files),
-      ),
-    },
+    body: NotificationListener<ScrollUpdateNotification>(
+      onNotification: _onScroll,
+      child: _body(),
+    ),
   );
+
+  Widget _body() => switch ((_files, _problem)) {
+    // Nothing may turn on a hidden tab.
+    (null, null) when !widget.visible.value => const SizedBox.shrink(),
+    (null, null) => const Center(child: CircularProgressIndicator()),
+    (null, final problem?) => Problem(messageFor(problem), onRetry: _retry),
+    (final files?, _) => RefreshIndicator(
+      onRefresh: _load,
+      child: files.isEmpty ? _empty() : _list(files),
+    ),
+  };
 
   /// At the top only.
   Widget? _sharedEntry() => widget.folder != null

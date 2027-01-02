@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:numberinbox_docs/numberinbox_docs.dart';
 
@@ -94,6 +95,90 @@ void main() {
       expect(find.text('Plan.docx'), findsNothing);
       expect(find.text('Trips'), findsOneWidget);
     });
+  });
+
+  testWidgets('New is named beside the pencil, on a readable blue', (
+    tester,
+  ) async {
+    final docs = DocsTester(tester);
+    await docs.show();
+    final button = find.byType(FloatingActionButton);
+    Finder inButton(Finder finder) =>
+        find.descendant(of: button, matching: finder);
+
+    expect(inButton(find.text('New')), findsOneWidget);
+    final style = DefaultTextStyle.of(
+      tester.element(inButton(find.text('New'))),
+    ).style;
+    expect((style.fontSize, style.fontWeight), (16, FontWeight.w500));
+    // A pill, as Mail's is: round when the pencil is alone.
+    expect(
+      tester
+          .widget<RawMaterialButton>(inButton(find.byType(RawMaterialButton)))
+          .shape,
+      const StadiumBorder(),
+    );
+    final loader =
+        tester.widget<SvgPicture>(inButton(find.byType(SvgPicture))).bytesLoader
+            as SvgAssetLoader;
+    expect(
+      (loader.packageName, loader.assetName),
+      ('numberinbox_docs', 'assets/compose.svg'),
+    );
+    // The icon is really there to load.
+    await tester.runAsync(() => loader.loadBytes(tester.element(button)));
+
+    final ink = tester.widget<Ink>(inButton(find.byType(Ink)));
+    final gradient =
+        (ink.decoration! as BoxDecoration).gradient! as LinearGradient;
+    expect(gradient.colors, const [
+      Color(0xFF2F49B8),
+      Color(0xFF3B5BDB),
+      Color(0xFF4A66DE),
+    ]);
+    for (final color in gradient.colors) {
+      expect(
+        1.05 / (color.computeLuminance() + 0.05),
+        greaterThanOrEqualTo(4.5),
+      );
+    }
+  });
+
+  testWidgets('scrolling leaves only the pencil, and each folder its own', (
+    tester,
+  ) async {
+    final docs = DocsTester(tester);
+    docs.store.files[''] = [
+      file('Trips', folder: true),
+      for (var i = 0; i < 30; i++) file('Letter $i.docx'),
+    ];
+    docs.store.files['Trips'] = [file('Plan.docx')];
+    await docs.show();
+    // Only the button of the page on screen.
+    final name = find.descendant(
+      of: find.byType(FloatingActionButton),
+      matching: find.text('New'),
+    );
+    Future<void> scroll(double by) async {
+      await tester.drag(find.byType(ListView), Offset(0, by));
+      await tester.pumpAndSettle();
+    }
+
+    expect(name, findsOneWidget);
+    await scroll(-300);
+    expect(name, findsNothing);
+    // Still named for a long press and a screen reader.
+    expect(find.byTooltip('New'), findsOneWidget);
+    expect(
+      tester.getSize(find.byType(FloatingActionButton)),
+      const Size(60, 60),
+    );
+
+    await scroll(2000);
+    expect(name, findsOneWidget);
+
+    await docs.tap(find.text('Trips'));
+    expect(name, findsOneWidget);
   });
 
   group('opening', () {
@@ -366,6 +451,9 @@ void main() {
           ];
           final theme = ThemeData(brightness: brightness);
           await docs.show(theme: theme);
+          final button = tester.getRect(find.byType(FloatingActionButton));
+          expect(button.left, greaterThanOrEqualTo(16));
+          expect(button.right, 320 - 16);
           await docs.tap(find.byTooltip('New'));
           await docs.tap(find.text('Sheet'));
           await docs.tap(find.text('Cancel'));

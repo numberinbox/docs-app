@@ -7,6 +7,12 @@ abstract final class NumberInboxDocsBrand {
   static const _darkAccent = Color(0xFFA9BCFF);
   static const _darkTint = Color(0xFF26335F);
 
+  static const newGradient = LinearGradient(
+    begin: AlignmentDirectional.topStart,
+    end: AlignmentDirectional.bottomEnd,
+    colors: [Color(0xFF2F49B8), _blue, Color(0xFF4A66DE)],
+  );
+
   static (Color accent, Color tint) selectedTab(Brightness brightness) =>
       brightness == Brightness.dark
       ? (_darkAccent, _darkTint)
@@ -58,6 +64,7 @@ abstract final class NumberInboxDocsBrand {
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: accent,
         foregroundColor: onAccent,
+        extendedSizeConstraints: const BoxConstraints.tightFor(height: 60),
       ),
     );
   }

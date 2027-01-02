@@ -2,53 +2,46 @@ import 'package:flutter/material.dart';
 import 'package:numberinbox_docs/src/docs_store.dart';
 import 'package:numberinbox_docs/src/messages.dart';
 
-/// Asks for a kind and a name, and makes the document in [folder].
-Future<OpenedDocument?> newDocument(
-  BuildContext context,
-  DocsStore store,
-  DocFile? folder,
-) async {
-  final type = await showModalBottomSheet<DocType>(
-    context: context,
-    builder: (context) => SafeArea(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (type, icon, name) in const [
-              (DocType.docx, Icons.description_outlined, 'Document'),
-              (DocType.xlsx, Icons.table_chart_outlined, 'Sheet'),
-              (DocType.pptx, Icons.slideshow_outlined, 'Slides'),
-            ])
-              ListTile(
-                leading: Icon(icon),
-                title: Text(name),
-                onTap: () => Navigator.pop(context, type),
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
-  if (type == null || !context.mounted) return null;
-  return showDialog<OpenedDocument>(
-    context: context,
-    builder: (_) =>
-        _NameDialog(make: (name) => store.create(type, name, folder)),
-  );
-}
+/// Asks for a name and does [make] with it; its failures stay in the dialog.
+Future<T?> askName<T extends Object>(
+  BuildContext context, {
+  required String title,
+  required String action,
+  required Future<T> Function(String name) make,
+  String initial = '',
+}) => showDialog<T>(
+  context: context,
+  builder: (_) => _NameDialog<T>(
+    title: title,
+    action: action,
+    initial: initial,
+    make: make,
+  ),
+);
 
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.make});
+class _NameDialog<T extends Object> extends StatefulWidget {
+  const _NameDialog({
+    required this.title,
+    required this.action,
+    required this.initial,
+    required this.make,
+  });
 
-  final Future<OpenedDocument> Function(String name) make;
+  final String title;
+  final String action;
+  final String initial;
+  final Future<T> Function(String name) make;
 
   @override
-  State<_NameDialog> createState() => _NameDialogState();
+  State<_NameDialog<T>> createState() => _NameDialogState<T>();
 }
 
-class _NameDialogState extends State<_NameDialog> {
-  final _name = TextEditingController();
+class _NameDialogState<T extends Object> extends State<_NameDialog<T>> {
+  late final _name = TextEditingController(text: widget.initial)
+    ..selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: widget.initial.length,
+    );
   String? _problem;
   bool _making = false;
 
@@ -58,7 +51,7 @@ class _NameDialogState extends State<_NameDialog> {
     super.dispose();
   }
 
-  Future<void> _create() async {
+  Future<void> _done() async {
     final name = _name.text.trim();
     if (name.isEmpty || _making) return;
     // What the mail server does not take.
@@ -85,7 +78,7 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: const Text('Name'),
+    title: Text(widget.title),
     content: TextField(
       controller: _name,
       autofocus: true,
@@ -100,7 +93,7 @@ class _NameDialogState extends State<_NameDialog> {
       onChanged: (_) {
         if (_problem != null) setState(() => _problem = null);
       },
-      onSubmitted: (_) => _create(),
+      onSubmitted: (_) => _done(),
     ),
     actions: [
       TextButton(
@@ -108,8 +101,8 @@ class _NameDialogState extends State<_NameDialog> {
         child: const Text('Cancel'),
       ),
       FilledButton(
-        onPressed: _making ? null : _create,
-        child: const Text('Create'),
+        onPressed: _making ? null : _done,
+        child: Text(widget.action),
       ),
     ],
   );

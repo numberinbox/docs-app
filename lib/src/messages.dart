@@ -8,9 +8,15 @@ String messageFor(DocsProblem problem) => switch (problem) {
   DocsProblem.notFound => 'This is no longer there, or no longer shared.',
   DocsProblem.nameTaken => 'There is already a file with this name.',
   DocsProblem.badName => "This name can't be used.",
-  DocsProblem.tooLarge => 'This document is too large to open.',
+  DocsProblem.tooLarge => 'This file is too large.',
   DocsProblem.unsupported => "This kind of file can't be opened here.",
   DocsProblem.unavailable => 'Something went wrong. Please try again.',
+  DocsProblem.storageFull => 'Your storage is full.',
+  DocsProblem.stopped => 'Stopped.',
+  DocsProblem.notOnNumberInbox => 'This number is not on NumberInbox yet.',
+  DocsProblem.yourself => "That's your own number.",
+  DocsProblem.tooManyPeople => 'No more people can be added to this folder.',
+  DocsProblem.tooManyTries => 'Too many tries. Please wait a minute.',
 };
 
 /// A message in the middle of the page, with a way to try again.
@@ -37,3 +43,9 @@ class Problem extends StatelessWidget {
     ),
   );
 }
+
+/// Says [problem] over the bottom of the page.
+void say(BuildContext context, DocsProblem problem) =>
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(messageFor(problem))));

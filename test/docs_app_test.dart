@@ -264,7 +264,7 @@ void main() {
     Future<DocsTester> naming(WidgetTester tester, String kind) async {
       final docs = DocsTester(tester);
       await docs.show();
-      await docs.tap(find.byTooltip('New document'));
+      await docs.tap(find.byTooltip('New'));
       await docs.tap(find.text(kind));
       return docs;
     }
@@ -290,7 +290,7 @@ void main() {
       docs.store.files[''] = [file('Trips', folder: true)];
       await docs.show();
       await docs.tap(find.text('Trips'));
-      await docs.tap(find.byTooltip('New document'));
+      await docs.tap(find.byTooltip('New'));
       await docs.tap(find.text('Document'));
       await tester.enterText(find.byType(TextField), 'Plan');
       await docs.tap(find.text('Create'));
@@ -366,11 +366,19 @@ void main() {
           ];
           final theme = ThemeData(brightness: brightness);
           await docs.show(theme: theme);
-          await docs.tap(find.byTooltip('New document'));
+          await docs.tap(find.byTooltip('New'));
           await docs.tap(find.text('Sheet'));
           await docs.tap(find.text('Cancel'));
           docs.store.readOnly = true;
-          await docs.tap(find.textContaining('.docx'));
+          final long = find.textContaining('.docx');
+          await tester.scrollUntilVisible(
+            long,
+            100,
+            scrollable: find.byType(Scrollable).first,
+          );
+          await tester.pumpAndSettle();
+          await docs.tap(long);
+          expect(find.text('View only'), findsOneWidget);
           expect(tester.takeException(), isNull);
         });
       }

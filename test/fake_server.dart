@@ -9,6 +9,14 @@ const session = {
   'primaryAccounts': {'urn:ietf:params:jmap:filenode': 'b'},
   // Another host and port: only the path may be used.
   'apiUrl': 'http://elsewhere.test:8080/jmap/',
+  'uploadUrl': 'http://elsewhere.test:8080/jmap/upload/{accountId}/',
+  'downloadUrl': 'http://elsewhere.test:8080/jmap/download/{accountId}/{blobId}/{name}?accept={type}',
+  'capabilities': {
+    'urn:ietf:params:jmap:core': {'maxSizeUpload': 100},
+  },
+  'accounts': {
+    'b': {'name': '+12125550100@numberinbox.com'},
+  },
 };
 
 const opened = {
@@ -36,6 +44,17 @@ class FakeServer implements HttpClientAdapter {
   /// What the documents service answers.
   int status = 200;
   Object answer = opened;
+
+  /// Other accounts that shared something, by id, with what they show.
+  final others = <String, (String, List<Map<String, Object?>>)>{};
+
+  /// Why the mail server refuses the next change, by what it was:
+  /// create, update or destroy.
+  final refusals = <String, String>{};
+
+  /// What an `ACL` request answers, and whose id it then shows.
+  int aclStatus = 200;
+  String found = 'c';
 
   /// Statuses by path, for failures.
   final failing = <String, int>{};
@@ -69,35 +88,90 @@ class FakeServer implements HttpClientAdapter {
       );
     }
     if (failing[options.uri.path] case final status?) return _json(status, {});
-    return switch (options.uri.path) {
-      '/jmap/session' => _json(200, session),
+    final path = options.uri.path;
+    if (requestStream != null &&
+        (path.startsWith('/jmap/upload/') || path.startsWith('/dav/'))) {
+      sent = await requestStream.fold<List<int>>([], (all, more) => all + more);
+    }
+    if (path.startsWith('/dav/')) return _json(aclStatus, {});
+    if (path.startsWith('/jmap/upload/')) {
+      return _json(201, {'blobId': 'blob'});
+    }
+    if (path.startsWith('/jmap/download/')) {
+      return ResponseBody.fromString('the content', 200);
+    }
+    return switch (path) {
+      '/jmap/session' => _json(200, {
+        ...session,
+        'accounts': {
+          ...session['accounts'] as Map,
+          for (final MapEntry(:key, :value) in others.entries)
+            key: {'name': value.$1},
+        },
+      }),
       '/jmap/' => _json(200, {'methodResponses': _jmap(options.data as Map)}),
       _ => _json(status, answer),
     };
   }
+
+  List<int> sent = [];
 
   List<Object> _jmap(Map request) => [
     for (final [method as String, args as Map, id] in request['methodCalls'])
       () {
         calls.add((method, args.cast()));
         if (jmapError case final error?) return ['error', error, id];
+        final here = others[args['accountId']]?.$2 ?? nodes;
         return [
           method,
-          if (method == 'FileNode/query')
-            {
-              'ids': [for (final node in nodes) node['id']],
-            }
-          else
-            {
+          switch (method) {
+            'FileNode/query' => {
+              'ids': [for (final node in here) node['id']],
+            },
+            'FileNode/set' => _set(args),
+            _ => {
               'list': [
-                for (final node in nodes)
-                  if ((args['ids'] as List).contains(node['id'])) node,
+                for (final node in here)
+                  if (args['ids'] == null ||
+                      (args['ids'] as List).contains(node['id']))
+                    node,
+                if ((args['ids'] as List?)?.contains('new') ?? false)
+                  {
+                    'id': 'new',
+                    'shareWith': {
+                      found: {'mayRead': true},
+                    },
+                  },
               ],
             },
+          },
           id,
         ];
       }(),
   ];
+
+  Map<String, Object?> _set(Map args) {
+    Object refused(String why) => {'type': why};
+    return {
+      if (args['create'] case final Map create)
+        if (refusals['create'] case final why?)
+          'notCreated': {for (final key in create.keys) key: refused(why)}
+        else
+          'created': {
+            for (final key in create.keys) key: {'id': 'new'},
+          },
+      if (args['update'] case final Map update)
+        if (refusals['update'] case final why?)
+          'notUpdated': {for (final key in update.keys) key: refused(why)}
+        else
+          'updated': {for (final key in update.keys) key: null},
+      if (args['destroy'] case final List destroy)
+        if (refusals['destroy'] case final why?)
+          'notDestroyed': {for (final key in destroy) key: refused(why)}
+        else
+          'destroyed': destroy,
+    };
+  }
 
   ResponseBody _json(int status, Object body) => ResponseBody.fromString(
     jsonEncode(body),
